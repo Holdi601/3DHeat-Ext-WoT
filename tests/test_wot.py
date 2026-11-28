@@ -189,6 +189,22 @@ def test_the_command_writes_the_table_and_summary(tmp_path):
     assert main([str(src), "-o", str(out)]) == 0
 
 
+def test_every_row_says_its_map_side_by_where_its_team_spawned(tmp_path):
+    src = tmp_path / "in"
+    src.mkdir()
+    (src / "battle.wotreplay").write_bytes(replay())
+    out = tmp_path / "out"
+    assert main([str(src), "-o", str(out)]) == 0
+    t = pq.read_table(out / "99_testmap" / "123456789.parquet")
+    assert t.schema.field("mapSide").type == "int8"
+    assert {"mapSide", "mapSideFrom"} <= set(json.loads(t.schema.metadata[b"heat3d"])["columns"]["extra"])
+    # Team 1 starts at the map's north (z 0), team 2 a hundred metres south of it (z -100: BigWorld's z is north).
+    for row in t.select(["team", "mapSide", "mapSideFrom"]).to_pylist():
+        assert (row["mapSide"], row["mapSideFrom"]) == ({"1": 2, "2": 1}[row["team"]], "spawn")
+    doc = json.loads((out / "99_testmap" / "123456789.match.json").read_text(encoding="utf-8"))
+    assert doc["selfCheck"]["mapSide"]["teams"] == {"1": ["2"], "2": ["1"]}
+
+
 def test_the_command_says_when_there_is_nothing(tmp_path):
     assert main([str(tmp_path), "-o", str(tmp_path / "out")]) == 2
 

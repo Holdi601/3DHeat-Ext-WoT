@@ -5,7 +5,7 @@ nav_order: 5
 
 # The table
 
-One row per sample or event, in `<match>.parquet`: 38 columns
+One row per sample or event, in `<match>.parquet`: 40 columns
 ([Column list](columns.md), generated from the code).
 
 ![The table of a synthetic replay, summarised](assets/img/table.svg)
@@ -31,6 +31,8 @@ One row per sample or event, in `<match>.parquet`: 38 columns
 | `entity` | the vehicle's id in the replay |
 | `hitComponent`, `hitCode`, `hitU/V/W`, `hitExitU/V/W`, `hitDirX/Y/Z` | on `struck` rows only: where a shell struck (see the `struck` event below) |
 | `pitch`, `roll` | on a position, the hull's pitch (radians, positive nose down) and roll, as the game sends them |
+| `mapSide` | the side of the map the row's team plays in this battle: `1` the team that starts in the south (on a map whose two starts lie east and west, the west), `2` the other; `0` on a row of no team (a shell whose shooter is not known). Found from where each team's vehicles first appear (their `position` rows), so side 1 is the same end of a map in every battle; `team` stays as the game numbers it. The rule: [map sides](https://github.com/Holdi601/3DHeat/blob/main/docs/map-side.md) |
+| `mapSideFrom` | how `mapSide` was found: `spawn` (from the teams' first positions) or `unknown` (`mapSide` 0: no team, or not two teams with positions) |
 
 | `event` | On the row of | What |
 |---|---|---|

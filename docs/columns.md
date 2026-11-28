@@ -6,7 +6,7 @@ nav_order: 91
 # Column list
 
 This page is generated from the code by `tools/gen_docs_reference.py`; do not edit it by hand.
-What each column means is on [The table](table.md). The table has **38 columns**:
+What each column means is on [The table](table.md). The table has **40 columns**:
 
 | # | Column | Type |
 |---|---|---|
@@ -48,3 +48,5 @@ What each column means is on [The table](table.md). The table has **38 columns**
 | 36 | `hitDirZ` | decimal |
 | 37 | `pitch` | decimal |
 | 38 | `roll` | decimal |
+| 39 | `mapSide` | whole number |
+| 40 | `mapSideFrom` | text |

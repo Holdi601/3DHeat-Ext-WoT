@@ -49,7 +49,7 @@ the table. The viewer's Match tab reads it. (The code calls it the summary.)
 | `serverSettings` | the server's settings from the header |
 | `results`, `resultVehicles`, `frags` | the results screen: common, personal (with per-target details), players, accounts; every tank's results line; kills per player |
 | `entities` | every entity the stream creates: its type number and role, when it came into the client's view and when it left |
-| `selfCheck` | the completeness count ([Completeness](completeness.md)) and the checks of the entities and the version |
+| `selfCheck` | the completeness count ([Completeness](completeness.md)), the checks of the entities and the version, and `mapSide`: the table's rows per map side (`0` none) and which team has each side |
 
 ---
 
