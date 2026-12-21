@@ -15,9 +15,10 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .match_name import find_in, held, ids, is_held, settle
 from .replay import COLUMNS, HINTS, read_file
 from .sidecar import WHAT
-from .table import paths, write, write_sidecar
+from .table import write, write_sidecar
 
 SUFFIX = ".wotreplay"
 
@@ -52,16 +53,18 @@ def main(argv: list[str] | None = None) -> int:
         print(f"no {SUFFIX} files in {', '.join(args.replays)}", file=sys.stderr)
         return 2
     failed = 0
+    have = held(args.out, "wot")
     for f in files:
         try:
             m = read_file(f)
-            data, _doc = paths(args.out, m.map, m.name)
-            if data.exists() and not args.force:
-                print(f"{f.name}: already written, {data}")
+            if not args.force and is_held("wot", m.name, have):
+                print(f"{f.name}: already written, {next(iter(find_in(args.out, 'wot', m.name)), args.out)}")
                 continue
             data, _doc = write(args.out, m.map, m.name, m.rows, COLUMNS, HINTS, m.summary)
             if m.messages is not None:
                 write_sidecar(args.out, m.map, m.name, WHAT, m.messages)
+            data = settle(data, args.out, "wot")[0]
+            have |= ids("wot", data.name)
             s = m.summary
             print(f"{f.name}: {s['positions']} positions of {len(s['players'])} vehicles at {s['hz']} Hz, "
                   f"{len(s['kills'])} deaths, {s['map']} ({s['clientVersion']}) -> {data}")

@@ -11,6 +11,7 @@ import struct
 
 import pyarrow.parquet as pq
 import pytest
+from pathlib import Path
 
 from heat3d_ext_wot import bigworld as bw
 from heat3d_ext_wot.cli import main
@@ -34,6 +35,12 @@ HEADER = {
 
 #: The countdown: nothing moves for the first five seconds.
 START = 5.0
+
+
+def stored(out, end: str):
+    """The one file under `out` whose name ends so, whatever its match is called."""
+    (path,) = Path(out).rglob(f"*{end}")
+    return path
 
 
 def results(enemy_life: int = 8) -> list:
@@ -178,12 +185,12 @@ def test_the_command_writes_the_table_and_summary(tmp_path):
     (src / "battle.wotreplay").write_bytes(replay())
     out = tmp_path / "out"
     assert main([str(src), "-o", str(out)]) == 0
-    table = out / "99_testmap" / "123456789.parquet"
+    table = stored(out, "123456789.parquet")
     t = pq.read_table(table)
     hints = json.loads(t.schema.metadata[b"heat3d"])
     assert hints["axes"]["flipZ"] is True and hints["columns"]["personId"] == "player"
     assert {"vehicle", "team", "event", "x", "y", "z", "dirX"} <= set(t.column_names)
-    doc = json.loads((out / "99_testmap" / "123456789.match.json").read_text(encoding="utf-8"))
+    doc = json.loads((stored(out, "123456789.match.json")).read_text(encoding="utf-8"))
     assert doc["format"] == "heat3d-wot-match" and len(doc["kills"]) == 1
     # Already written: skipped, still a success.
     assert main([str(src), "-o", str(out)]) == 0
@@ -195,13 +202,13 @@ def test_every_row_says_its_map_side_by_where_its_team_spawned(tmp_path):
     (src / "battle.wotreplay").write_bytes(replay())
     out = tmp_path / "out"
     assert main([str(src), "-o", str(out)]) == 0
-    t = pq.read_table(out / "99_testmap" / "123456789.parquet")
+    t = pq.read_table(stored(out, "123456789.parquet"))
     assert t.schema.field("mapSide").type == "int8"
     assert {"mapSide", "mapSideFrom"} <= set(json.loads(t.schema.metadata[b"heat3d"])["columns"]["extra"])
     # Team 1 starts at the map's north (z 0), team 2 a hundred metres south of it (z -100: BigWorld's z is north).
     for row in t.select(["team", "mapSide", "mapSideFrom"]).to_pylist():
         assert (row["mapSide"], row["mapSideFrom"]) == ({"1": 2, "2": 1}[row["team"]], "spawn")
-    doc = json.loads((out / "99_testmap" / "123456789.match.json").read_text(encoding="utf-8"))
+    doc = json.loads((stored(out, "123456789.match.json")).read_text(encoding="utf-8"))
     assert doc["selfCheck"]["mapSide"]["teams"] == {"1": ["2"], "2": ["1"]}
 
 
@@ -213,7 +220,7 @@ def test_a_bad_file_fails_without_stopping_the_rest(tmp_path):
     (tmp_path / "a.wotreplay").write_bytes(b"not a replay")
     (tmp_path / "b.wotreplay").write_bytes(replay())
     assert main([str(tmp_path), "-o", str(tmp_path / "out")]) == 1
-    assert (tmp_path / "out" / "99_testmap" / "123456789.parquet").exists()
+    assert stored(tmp_path / "out", "123456789.parquet")
 
 
 def test_a_vehicle_only_the_results_name_is_still_named():

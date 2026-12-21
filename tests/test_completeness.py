@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import math
 import struct
+from pathlib import Path
 
 import pyarrow.parquet as pq
 
@@ -22,6 +23,12 @@ from test_wot import ALLY, AVATAR, ENEMY, HEADER, ME, results
 
 UNKNOWN_PACKET, UNKNOWN_METHOD, AIM = 77, 61, 38
 VEHICLE, AVATAR_TYPE = 6, 2
+
+
+def stored(out, end: str):
+    """The one file under `out` whose name ends so, whatever its match is called."""
+    (path,) = Path(out).rglob(f"*{end}")
+    return path
 
 
 def stream() -> bytes:
@@ -130,8 +137,8 @@ def test_the_command_writes_the_sidecar(tmp_path):
     (tmp_path / "a.wotreplay").write_bytes(replay())
     out = tmp_path / "out"
     assert main([str(tmp_path), "-o", str(out)]) == 0
-    side = pq.read_table(out / "99_testmap" / "123456789.messages.parquet")
-    doc = json.loads((out / "99_testmap" / "123456789.match.json").read_text(encoding="utf-8"))
+    side = pq.read_table(stored(out, "123456789.messages.parquet"))
+    doc = json.loads((stored(out, "123456789.match.json")).read_text(encoding="utf-8"))
     c = doc["selfCheck"]["completeness"]
     assert c["lost"] == 0 and side.num_rows == c["seen"] - c["decoded"]
-    assert "pitch" in pq.read_table(out / "99_testmap" / "123456789.parquet").column_names
+    assert "pitch" in pq.read_table(stored(out, "123456789.parquet")).column_names

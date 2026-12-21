@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0
+
+- Every match is named by what it is: `<Map>/<Map>_<Mode>_<Type>[_<Event>-<Year>][_<TeamA>-vs-<TeamB>]_[<date>-]<id>`, for example
+  `04-Himmelsdorf/04-Himmelsdorf_Standard_Random_2026-11-20-123456789.parquet`. Sorted by name, the matches that belong together
+  stand together, so a group is picked and loaded in one go. `_` stands only between the fields; what a file does not say is
+  `unknown-mode` or `unknown-type`, never a guess; event and teams are there only when the file names them. A match
+  converted before keeps its old name and is still known, so it is not converted twice; `--force` writes it again under
+  the new name.
+
 ## 0.5.0
 
 - Every row says which side of the map its team plays (`mapSide` 1 / 2, `mapSideFrom`): the same team
