@@ -144,7 +144,7 @@ Per replay, into `out/<map>/`:
 `<match>` is the battle's id, or the file's name when the recording stopped
 before the results.
 
-The table's columns (38), in short:
+The table's columns (104), in short:
 
 | Columns | What |
 |---|---|
@@ -154,9 +154,10 @@ The table's columns (38), in short:
 | `dirX`, `dirY`, `dirZ`, `pitch`, `roll`, `turretYaw`, `gunStep` | which way the hull and the gun point |
 | `other`, `reason`, `value`, `health`, `text`, `shot` | the event: the other tank, why, how much, health left, chat text, shell id |
 | `hitComponent`, `hitCode`, `hitU/V/W`, `hitExitU/V/W`, `hitDirX/Y/Z` | where a shell struck a tank |
+| `miss...`, `aim...` and the rest | whom a shell narrowly missed, and your own aim ([Aim and near misses](https://holdi601.github.io/3DHeat-Ext-WoT/aim.html)) |
 
 Events: `position`, `death`, `kill`, `hurt`, `damage`, `struck`, `shot`,
-`tracer`, `impact`, `chat`, `command`, `camera`, `zoom`, `lock`, `unlock`.
+`tracer`, `impact`, `nearmiss`, `salvo`, `chat`, `command`, `camera`, `zoom`, `lock`, `unlock`.
 Every column with its unit: [The table](https://holdi601.github.io/3DHeat-Ext-WoT/table.html);
 every key of the match document:
 [The match document](https://holdi601.github.io/3DHeat-Ext-WoT/match-document.html);

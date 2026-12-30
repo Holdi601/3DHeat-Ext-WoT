@@ -59,6 +59,7 @@ update itself.
 | [The table](table.md) | every column and event of `<match>.parquet` |
 | [The match document](match-document.md) | every key of `<match>.match.json` |
 | [How it reads a replay](how-it-reads.md) | the format, and how the reading was checked |
+| [Aim and near misses](aim.md) | who was narrowly missed, and your own aim against the spread |
 | [Completeness](completeness.md) | the sidecar and the self-check |
 | [Terms and licence](terms.md) | what it reads, licence, sources |
 | [Command reference](cli-reference.md), [Column list](columns.md) | generated from the code |

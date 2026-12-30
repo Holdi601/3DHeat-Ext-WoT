@@ -5,7 +5,7 @@ nav_order: 5
 
 # The table
 
-One row per sample or event, in `<match>.parquet`: 40 columns
+One row per sample or event, in `<match>.parquet`: 104 columns
 ([Column list](columns.md), generated from the code).
 
 ![The table of a synthetic replay, summarised](assets/img/table.svg)
@@ -35,6 +35,9 @@ One row per sample or event, in `<match>.parquet`: 40 columns
 | `mapSideFrom` | how `mapSide` was found: `spawn` (from the teams' first positions) or `unknown` (`mapSide` 0: no team, or not two teams with positions) |
 | `won`, `matchWon` | 1 the row's team won, 0 it lost or drew, empty where the replay does not hold the result |
 | `round`, `roundEndReason` | always 1; how the battle ended (`elimination`, `capture`, `time`, `draw`, `other`), empty where unknown |
+| `miss...`, `close...`, `impactX/Y/Z`, `from...`, `burst` | on `nearmiss` rows ([Aim and near misses](aim.md)) |
+| `aimPointX/Y/Z`, `aimRadius` | on your own `position` rows: the point your gun points at and the aiming circle's radius there, metres |
+| `volley`, `aim...`, `disp...`, `target...`, `lead...`, `hits...`, `to...` and the rest | on `salvo` rows ([Aim and near misses](aim.md)) |
 | `placed` | how a death or kill out of sight was placed: the results' own position or `last sample`, the last place the tank was seen |
 
 | `event` | On the row of | What |
@@ -45,7 +48,9 @@ One row per sample or event, in `<match>.parquet`: 40 columns
 | `struck` | the victim | a shell that struck it, those that bounced or did not penetrate too: one row a point struck, `value` the damage it did (on the first); `hitComponent` the collision component, `hitU/V/W` where the shell went in and `hitExitU/V/W` where its path ended as fractions of that component's box (u right, v up, w forward; checked against the attacker's bearing), `hitDirX/Y/Z` the way it came in the hull's frame, `turretYaw` the victim's turret then, `hitCode` a byte sent with the point (not known: it does not follow the damage) |
 | `shot` | the shooter | `value` the burst; the direction its tracer flew, else the hull's plus the turret's |
 | `tracer` | the shooter | where a shell was first seen and the way it flew; `value` its speed in the game's units |
-| `impact` | the shooter | where a shell exploded |
+| `impact` | the shooter | where a shell ended: `reason` `hit` (a tank, `other`) or `ground` (the ground, a wall) |
+| `nearmiss` | the tank missed | a shell that passed or landed near it ([Aim and near misses](aim.md)) |
+| `salvo` | the recording player | an own shot's aim: the circle against the tank ([Aim and near misses](aim.md)) |
 | `chat` | the sender | `text` the line |
 | `command` | the sender | a battle chat command (attack, help, a point on the map), at its point when it has one; `value` the command's number, `other` the vehicle it names |
 | `camera`, `zoom`, `lock`, `unlock` | the recording player | the camera mode (`sniper`, `arcade`, ...), the zoom, auto-aim on and off a target |

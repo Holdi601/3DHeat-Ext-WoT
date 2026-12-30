@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Near misses:** every shell that passed or landed near an enemy tank is a `nearmiss` row on that tank: how far, on which
+  side, over, short, or stopped by something before it. Right to half a metre, from the replay's own shell flights.
+- **Your own aim:** the replay's aiming circle is read. Each of your shots says where the circle was on the tank, where the
+  shell really went and whether a miss was the aim, the spread or something in the way; the circle is on your own rows all the time.
+- Shells that struck the ground or a wall have their end in the table (`impact`, `reason` `ground`).
+- A battle converted before gets all this when it is converted again (`--force`).
+
 ## 0.7.0
 
 - Every conversion checks itself: are all people of the replay there, inside the map, moving at a plausible speed,

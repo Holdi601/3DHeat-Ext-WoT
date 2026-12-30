@@ -20,6 +20,7 @@ Items read in part (`partial`) carry what was read as JSON in the sidecar's
 | arena update (avatar method) | type, value (the pickle as JSON) |
 | chat, camera, client event (packets) | line / mode / name and value |
 | entity created (packets 0, 5) | entity, entityType |
+| reticle (packet of 60 bytes, 52 in 1.x) | point: where the recording player's gun points, diameter: of the circle there (`aim.reticle`) |
 | aim (packet of 40 bytes) | forward: +z turned by the rotation in its first four floats (x, y, z, w), where the recording player aims |
 """
 
@@ -32,6 +33,7 @@ from typing import Any
 
 import numpy as np
 
+from . import aim
 from . import bigworld as bw
 from . import sidecar as sc
 from . import stream as st
@@ -44,11 +46,11 @@ def _calls(calls: list[bw.Call], kind: int, method: int, roster: set[int], on_ro
 
 
 def ledger(rep: bw.Replay, idx: np.ndarray, dec: st.Decoded, roster: set[int], position: int | None,
-           in_table: set[int]) -> tuple[sc.Ledger, list[dict[str, Any]], dict[str, Any]]:
+           in_table: set[int], ret: aim.Reticle | None = None) -> tuple[sc.Ledger, list[dict[str, Any]], dict[str, Any]]:
     """
     The marks for a replay read by `replay.read`: `position` the position
     packet type, `in_table` the offsets of the position packets that are rows
-    of the table. Returns the ledger, the entities (for the match document)
+    of the table, `ret` the recording player's reticle. Returns the ledger, the entities (for the match document)
     and their check.
     """
     led = sc.Ledger(rep, idx)
@@ -125,6 +127,10 @@ def ledger(rep: bw.Replay, idx: np.ndarray, dec: st.Decoded, roster: set[int], p
         mark(_calls(calls, st.METHOD, found["arena"], roster, False), "arena update", _safe(arena))
     _packets(led, idx, stream, found)
     _aim(led, idx, stream)
+    if ret is not None:
+        led.names[f"packet {ret.kind}"] = "reticle"
+        for at, p, d in zip(ret.packets, ret.at, ret.size):
+            led.partial(at, {"point": [round(float(v), 3) for v in p], "diameter": round(float(d), 3)}, "reticle")
     return led, ents, check
 
 

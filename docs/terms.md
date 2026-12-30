@@ -1,6 +1,6 @@
 ---
 title: Terms and licence
-nav_order: 9
+nav_order: 10
 ---
 
 # Terms and licence

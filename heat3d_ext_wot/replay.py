@@ -43,6 +43,7 @@ from typing import Any
 
 import numpy as np
 
+from . import aim
 from . import bigworld as bw
 from . import kept
 from . import mapside
@@ -111,6 +112,10 @@ ATTACK_REASONS = {0: "shot", 1: "fire", 2: "ramming", 3: "world_collision", 4: "
 #: a sample of that moment, how it was (`placed`).
 COLUMNS.update(won="i", matchWon="i", round="i", roundEndReason="s", placed="s")
 HINTS["columns"]["extra"] += ["won", "matchWon", "round", "roundEndReason", "placed"]
+
+#: Where shells went against tanks, and the recording player's own aim (`aim`, docs/aim.md).
+COLUMNS.update(aim.COLUMNS)
+HINTS["columns"]["extra"] += list(aim.COLUMNS)
 
 #: How a battle ended (`common.finishReason`), in 3DHeat's words: one side destroyed, a base taken, time.
 END_REASONS = {1: "elimination", 2: "capture", 3: "time"}
@@ -265,6 +270,8 @@ def read(buf: bytes, name: str = "replay") -> Match:
                 kill.update(x=float(pos[0]), z=float(pos[1]))
         kills.append(kill)
 
+    own_vid = next((vid for vid, v in roster.items() if me and v.get("name") == me), None)
+    ret = aim.reticle(rep.stream, idx)
     # Positions, until a vehicle's death, with the turret's yaw and the gun's elevation step.
     in_table: set[int] = set()  # the position packets that are rows (by offset), for the completeness count
     for vid, t in sorted(tracks.items()):
@@ -272,6 +279,12 @@ def read(buf: bytes, name: str = "replay") -> Match:
         end = deaths.get(vid, math.inf)
         keep = t.time <= end
         times = t.time[keep]
+        circle = [{}] * len(times)
+        if vid == own_vid and ret is not None and len(ret.time):
+            # The point aimed at and the circle's radius there, on the recording player's own rows.
+            j = np.searchsorted(ret.time, times + 0.05, side="right") - 1
+            circle = [dict(aimPointX=ret.at[k][0], aimPointY=ret.at[k][1], aimPointZ=ret.at[k][2], aimRadius=ret.size[k] / 2)
+                      if k >= 0 and tt - ret.time[k] <= 0.3 else {} for k, tt in zip(j, times)]
         turret = np.full(len(times), np.nan)
         step = np.full(len(times), np.nan)
         if vid in dec.guns:
@@ -285,7 +298,7 @@ def read(buf: bytes, name: str = "replay") -> Match:
         for k, (tt, x, y, z, yaw) in enumerate(zip(times, t.x[keep], t.y[keep], t.z[keep], t.yaw[keep])):
             m.add(match=match_id, map=map_id, time=float(tt), battleTime=_bt(tt, start), event="position",
                   x=x, y=y, z=z, dirX=math.sin(yaw), dirY=0.0, dirZ=math.cos(yaw), turretYaw=turret[k],
-                  gunStep=step[k], pitch=pitch[k], roll=roll[k], **w)
+                  gunStep=step[k], pitch=pitch[k], roll=roll[k], **circle[k], **w)
 
     def last_seen(vid: int, t: float) -> tuple[tuple[float, float, float], str] | None:
         """A vehicle's place when no sample is near `t`: the results' own (newer clients, a wreck's), else its last."""
@@ -366,6 +379,11 @@ def read(buf: bytes, name: str = "replay") -> Match:
                 value=dmg if k == 0 else None, text=f"effects {x.effects}, point {k + 1} of {x.points}",
                 turretYaw=turret, **at, **came)
 
+    # Every shell against the tanks it passed, and the recording player's aim.
+    judged = aim.judge(dec, tracks, {vid: who(vid)["team"] for vid in roster}, deaths, own_vid, ret, label)
+    for event, t, vid, pos, cols in judged.rows:
+        add(event, t, vid, pos, **cols)
+
     # Shots, tracers and explosions. A shot's direction is its tracer's, else the hull's and turret's.
     by_shooter: dict[int, list[st.Tracer]] = {}
     for tr in dec.tracers:
@@ -389,7 +407,8 @@ def read(buf: bytes, name: str = "replay") -> Match:
                 a = float(hull.yaw[i]) + st.gun_yaw(int(gc[j]))
                 d = np.array([math.sin(a), 0.0, math.cos(a)])
         dirs = dict(dirX=d[0], dirY=d[1], dirZ=d[2]) if d is not None else {}
-        add("shot", t_shot, vid, pos, value=burst, shot=matched[0].shot if matched else None, **dirs)
+        add("shot", t_shot, vid, pos, value=burst, shot=matched[0].shot if matched else None,
+            **dirs, **(judged.shots.get(matched[0].shot, {}) if matched else {}))
     for tr in dec.tracers:
         v = np.array(tr.velocity)
         speed = float(np.linalg.norm(v))
@@ -398,7 +417,10 @@ def read(buf: bytes, name: str = "replay") -> Match:
             text="shooter inferred" if tr.inferred else None, **dirs)
     for im in dec.impacts:
         shooter = shooter_of.get(im.shot)
-        add("impact", im.time, shooter if shooter in roster else None, im.point, shot=im.shot)
+        add("impact", im.time, shooter if shooter in roster else None, im.point, shot=im.shot, **judged.impacts.get(im.shot, {}))
+    for f in judged.grounds:
+        add("impact", f.end_time, f.shooter if f.shooter in roster else None, tuple(map(float, f.end)), shot=f.shot,
+            **judged.impacts[f.shot])
 
     # Chat, battle chat commands, and what the recording player did with the camera.
     by_name = {str(v.get("name")): vid for vid, v in roster.items()}
@@ -406,7 +428,6 @@ def read(buf: bytes, name: str = "replay") -> Match:
         vid = by_name.get(sender.split(" (")[0].strip())
         add("chat", t, vid, where(vid, t), text=said)
     commands = []
-    own_vid = next((vid for vid, v in roster.items() if me and v.get("name") == me), None)
     for t, nm, value in dec.client:
         v = bw.plain(value)
         if nm.startswith("bw_chat2") and isinstance(v, list) and len(v) >= 3:
@@ -521,7 +542,7 @@ def read(buf: bytes, name: str = "replay") -> Match:
         "frags": frags or None,
     }  # fmt: skip
     # Everything else, whole, in the sidecar; what became of each kind of item in `selfCheck.completeness`.
-    led, entities, entity_check = kept.ledger(rep, idx, dec, set(roster), kind, in_table)
+    led, entities, entity_check = kept.ledger(rep, idx, dec, set(roster), kind, in_table, ret)
     for i in range(len(rep.raw_blocks)):
         led.block(i, False, "header" if i == 0 else "results" if i == 1 else "")
     version = sc.version(led)
@@ -531,6 +552,7 @@ def read(buf: bytes, name: str = "replay") -> Match:
     m.summary.setdefault("selfCheck", {}).update(
         completeness=completeness, entities=entity_check,
         streamVersionAgrees=None if version is None else version == _version(head) or version.startswith(_version(head)))
+    m.summary["selfCheck"]["aim"] = judged.check
     m.summary["selfCheck"]["mapSide"] = map_side(m.rows)
     outcome(m)
     return m

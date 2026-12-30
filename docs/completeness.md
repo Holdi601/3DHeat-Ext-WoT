@@ -1,6 +1,6 @@
 ---
 title: Completeness
-nav_order: 8
+nav_order: 9
 ---
 
 # Completeness
@@ -55,6 +55,9 @@ Rows are sorted by packet, method, entity and time.
 - **Entities** (`entities`): when each came into the client's view and left.
   No tank has a position between leaving and coming back.
 - **The version in the stream** (`streamVersion`): the same as the header's.
+- **The recording player's reticle** (packet 26): the point aimed at and the
+  circle's diameter, in the table's `aimPointX/Y/Z` and `aimRadius`
+  ([Aim and near misses](aim.md) says how it was checked).
 - **The recording player's aim** (packet 38): a direction, in the sidecar's
   `decoded` (`forward`); at the player's shots it is a fraction of a degree
   from where the shell flew.
@@ -65,13 +68,13 @@ in the table or the match document, and kept whole in the sidecar.
 
 **Kept but not read** (`raw`), the biggest kinds: position updates not in
 the table (the avatar's, after a tank's death, entities not in the roster),
-packets 26, 28, 29, 31, 36, 50, 54 and 57, some frequent vehicle and avatar
+packets 28, 29, 31, 36, 50, 54 and 57, some frequent vehicle and avatar
 properties, every method and property without a reader (module damage, crew
 and consumables among them), and the properties of entity creations.
 
 ## Not available
 
-- What the server never sent the recording client: other players' aim,
+- What the server never sent the recording client: other players' reticles,
   camera and inputs, enemies while unspotted. A replay is what one client
   was told.
 - The names of entity types, methods and properties: they are in the game's
