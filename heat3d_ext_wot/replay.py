@@ -107,6 +107,14 @@ HINTS["columns"]["extra"] += [mapside.SIDE, mapside.SIDE_FROM]
 #: certain; other numbers are written as they are.
 ATTACK_REASONS = {0: "shot", 1: "fire", 2: "ramming", 3: "world_collision", 4: "death_zone", 5: "drowning"}
 
+#: Who won, on every row (3DHeat's data-formats page), from the results; and where a death or kill row is not placed by
+#: a sample of that moment, how it was (`placed`).
+COLUMNS.update(won="i", matchWon="i", round="i", roundEndReason="s", placed="s")
+HINTS["columns"]["extra"] += ["won", "matchWon", "round", "roundEndReason", "placed"]
+
+#: How a battle ended (`common.finishReason`), in 3DHeat's words: one side destroyed, a base taken, time.
+END_REASONS = {1: "elimination", 2: "capture", 3: "time"}
+
 #: The battle's periods, as arena updates number them.
 PERIODS = {0: "idle", 1: "waiting", 2: "prebattle", 3: "battle", 4: "afterbattle"}
 
@@ -279,6 +287,14 @@ def read(buf: bytes, name: str = "replay") -> Match:
                   x=x, y=y, z=z, dirX=math.sin(yaw), dirY=0.0, dirZ=math.cos(yaw), turretYaw=turret[k],
                   gunStep=step[k], pitch=pitch[k], roll=roll[k], **w)
 
+    def last_seen(vid: int, t: float) -> tuple[tuple[float, float, float], str] | None:
+        """A vehicle's place when no sample is near `t`: the results' own (newer clients, a wreck's), else its last."""
+        tr, pos = tracks.get(vid), (end_roster.get(str(vid)) or {}).get("position")
+        i = None if tr is None or not len(tr.time) else max(int(np.searchsorted(tr.time, t + 0.5)) - 1, 0)
+        if vid in deaths and deaths[vid] <= t and isinstance(pos, list) and len(pos) == 2 and -30000 < pos[0] < 30000:
+            return (float(pos[0]), float(tr.y[i]) if i is not None else 0.0, float(pos[1])), "results"
+        return ((float(tr.x[i]), float(tr.y[i]), float(tr.z[i])), "last sample") if i is not None else None
+
     # Each death twice, as the 3DHeat CS2 tables have it: "death" where the victim fell, "kill" where the killer stood.
     for vid, r in vres.items():
         t = deaths.get(vid)
@@ -293,12 +309,19 @@ def read(buf: bytes, name: str = "replay") -> Match:
             m.add(match=match_id, map=map_id, time=t, battleTime=_bt(t, start), event="death",
                   x=vt.x[i], y=vt.y[i], z=vt.z[i], other=killer_w["player"] if killer_w else None,
                   reason=str(reason), text=ATTACK_REASONS.get(reason), **victim_w)
+        elif (at := last_seen(vid, t)) is not None:
+            # Lost out of sight: still a death, where the results say it was or it was last seen.
+            add("death", t, vid, at[0], other=killer_w["player"] if killer_w else None, reason=str(reason),
+                text=ATTACK_REASONS.get(reason), placed=at[1])
         kt = tracks.get(killer) if killer_w else None
         k = _fresh(kt, t)
         if killer_w and k is not None and killer != vid:
             m.add(match=match_id, map=map_id, time=t, battleTime=_bt(t, start), event="kill",
                   x=kt.x[k], y=kt.y[k], z=kt.z[k], other=victim_w["player"], reason=str(reason),
                   text=ATTACK_REASONS.get(reason), **killer_w)
+        elif killer_w and killer != vid and (at := last_seen(killer, t)) is not None:
+            add("kill", t, killer, at[0], other=victim_w["player"], reason=str(reason),
+                text=ATTACK_REASONS.get(reason), placed=at[1])
 
     # Health changes: "hurt" where the victim was, "damage" where the attacker was.
     for h in dec.health:
@@ -509,7 +532,20 @@ def read(buf: bytes, name: str = "replay") -> Match:
         completeness=completeness, entities=entity_check,
         streamVersionAgrees=None if version is None else version == _version(head) or version.startswith(_version(head)))
     m.summary["selfCheck"]["mapSide"] = map_side(m.rows)
+    outcome(m)
     return m
+
+
+def outcome(m: Match) -> None:
+    """Who won, from the results, into the rows: `won`, `matchWon` (a draw is 0 for both), `round`, `roundEndReason`."""
+    n = len(m.rows["event"])
+    m.rows["round"] = [1] * n
+    winner = m.summary.get("winnerTeam")
+    if winner is None:
+        return
+    m.summary["endReason"] = "draw" if winner == 0 else END_REASONS.get(m.summary.get("finishReason"), "other")
+    won = [None if not t else int(t == str(winner)) for t in m.rows["team"]]
+    m.rows["won"], m.rows["matchWon"], m.rows["roundEndReason"] = won, list(won), [m.summary["endReason"]] * n
 
 
 def map_side(rows: dict[str, list]) -> dict[str, Any]:

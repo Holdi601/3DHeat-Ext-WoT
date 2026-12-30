@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from . import heat3d_check
 from .match_name import find_in, held, ids, is_held, settle
 from .replay import COLUMNS, HINTS, read_file
 from .sidecar import WHAT
@@ -68,6 +69,7 @@ def main(argv: list[str] | None = None) -> int:
             s = m.summary
             print(f"{f.name}: {s['positions']} positions of {len(s['players'])} vehicles at {s['hz']} Hz, "
                   f"{len(s['kills'])} deaths, {s['map']} ({s['clientVersion']}) -> {data}")
+            heat3d_check.report(data)
         except Exception as e:  # noqa: BLE001 - one bad replay does not stop the next
             failed += 1
             print(f"{f.name}: not converted: {e}", file=sys.stderr)

@@ -239,3 +239,42 @@ def test_version_names_the_command(capsys):
     with _pytest.raises(SystemExit):
         _cli.main(["--version"])
     assert capsys.readouterr().out.strip() == f"heat3d-wot-replay {__version__}"
+
+
+def test_every_row_says_who_won():
+    m = read(replay())
+    rows = list(zip(m.rows["team"], m.rows["won"], m.rows["matchWon"], m.rows["round"]))
+    assert {(t, w, mw, r) for t, w, mw, r in rows if t} == {("1", 1, 1, 1), ("2", 0, 0, 1)}
+    # Without results nobody knows: empty, not lost.
+    m = read(bw.encipher([HEADER], stream(), KEY), name="unfinished")
+    assert set(m.rows["won"]) <= {None}
+
+
+def test_a_death_out_of_sight_is_kept_where_the_vehicle_was_last_seen():
+    out = bytearray()
+    for i in range(201):
+        t = i / 10
+        moving = max(0.0, t - START)
+        out += bw.packet(10, t, position(ME, 10.0 * moving, 1.0, 0.0, math.pi / 2))
+        out += bw.packet(10, t, position(ALLY, -50.0, 1.0, 5.0 * moving, 0.0))
+        if t <= 5:
+            out += bw.packet(10, t, position(ENEMY, 100.0, 2.0, -100.0 + moving, 0.0))
+    m = read(bw.encipher([HEADER, results(enemy_life=14)], bytes(out), KEY))
+    d = m.rows["event"].index("death")
+    assert m.rows["player"][d] == "foe" and m.rows["placed"][d] == "last sample"
+    assert m.rows["x"][d] == pytest.approx(100.0) and m.rows["event"].count("kill") == 1
+
+
+def test_the_verdict_is_in_the_written_file_and_on_stdout(tmp_path, capsys):
+    from heat3d_ext_wot import heat3d_check
+
+    (tmp_path / "a.wotreplay").write_bytes(replay())
+    out = tmp_path / "out"
+    assert main([str(tmp_path), "-o", str(out)]) == 0
+    v = heat3d_check.read(stored(out, "123456789.parquet"))
+    assert v["v"] == 1 and v["game"] == "wot" and {c["id"]: c["ok"] for c in v["checks"]}["winner"] is True
+    line = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("HEAT3D_CHECK "))
+    said = json.loads(line[len("HEAT3D_CHECK "):])
+    assert said.pop("file").endswith("123456789.parquet") and said == v
+    doc = json.loads(stored(out, "123456789.match.json").read_text(encoding="utf-8"))
+    assert doc["selfCheck"]["check"] == v
