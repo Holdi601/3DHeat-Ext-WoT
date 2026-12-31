@@ -47,7 +47,7 @@ def test_task(tmp_path):
     task = standalone_spec.SPEC.tasks[0]
     src, out = task.inputs
     assert src.default(levels) == str(game / "replays")
-    assert out.default(levels) == str(paths.data_dir() / "matches" / "wot")
+    assert out.default(levels) == str(paths.converted_dir("wot"))
     argv = task.argv({"src": src.default(levels), "out": "o"}, levels)
     assert argv == ["heat3d-wot-replay", str(game / "replays"), "-o", "o"] and argv[0] in standalone_spec.SPEC.tools
 

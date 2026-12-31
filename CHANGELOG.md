@@ -2,15 +2,22 @@
 
 ## 0.7.0
 
-**On Windows, and you use this program on its own (without the 3DHeat app)? Please download this version once by hand.**
-Versions before this one close when they try to update themselves, and stay the old version.
+- **See your own aim.** Where the aiming circle was on the tank, where the shell went, and whether the aim, the
+  spread or something in the way made it miss. Needs 3DHeat 0.3.0 to be shown; convert older matches again to get
+  it.
+- **See the shells that narrowly missed you.** How far they passed, on which side, over or short, and who fired
+  them.
+- **The winner and every destroyed tank are there.** Tanks destroyed out of sight were missing.
+- **Every conversion tells you whether it is complete.** It looks for missing players, impossible positions, missing
+  kills and a missing end, and says what is not right.
+- **Converted matches show up in the Library by themselves.** A folder you chose yourself stays as it is, and
+  matches converted before stay where they are.
+- **Coming from 0.6.0 or older:** updating inside the old program does not work on Windows. Close it, click the file
+  that ends in `windows-x64.zip` under **Assets** on this page, unpack it into a new folder and start it from there.
+  Your settings stay. You do this only once: after that, updates install themselves. If you use the 3DHeat app, it
+  updates its tools for you.
 
-1. Close the program.
-2. Under **Assets** below, click the file that ends in `windows-x64.zip`.
-3. Unpack it into a new folder and start the program from there. Your settings stay; the old folder can go.
-
-You only do this once: from this version on, the program's own update works. Tools you installed in the 3DHeat app are
-updated by the app; there is nothing to do.
+### Details
 
 - **Near misses:** every shell that passed or landed near an enemy tank is a `nearmiss` row on that tank: how far, on which
   side, over, short, or stopped by something before it. Right to half a metre, from the replay's own shell flights.
