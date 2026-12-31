@@ -13,6 +13,8 @@
 - `<match>.influences.parquet` (role `influences` in the .3dheat, row format 4 in the file's metadata), never rows of
   the main table: a crew member of your tank hurt or knocked out until he is back. The replay does not say which crew
   member, so not what it changed. `selfCheck.influences` lists what a replay does not hold.
+- The side file is written also when nothing was wrong (no rows): it says the replay was read for influences, so
+  3DHeat says nothing affected a shot rather than that the game's recordings hold none.
 - A shot's hits with a perfect aim (`hitsBest`) are never fewer than with the aim taken: the tank's middle is not
   always its best spot, and a card read "0.96 with this aim, 0.95 with a perfect aim".
 

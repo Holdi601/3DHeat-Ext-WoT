@@ -189,3 +189,9 @@ def test_a_perfect_aim_never_gets_fewer_hits_than_the_aim_taken():
     # a tank only right of its middle: the aim taken (right) hits all, the middle about half
     aimed, best = _chance(lambda h, u: h > 0.0, 1.0, 0.0, 0.5, 0.0, 0.0)
     assert aimed == 1.0 and best == 1.0
+
+
+def test_a_battle_with_nothing_wrong_still_gets_its_side_file_empty(match):
+    # The empty file says the replay was read for influences: 3DHeat says "nothing affected this shot".
+    assert match.influences is not None and match.influences.num_rows == 0
+    assert match.summary["selfCheck"]["influences"]["sidecar"].endswith(".influences.parquet")

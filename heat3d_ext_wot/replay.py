@@ -137,7 +137,7 @@ class Match:
     summary: dict[str, Any] = field(default_factory=dict)
     #: The sidecar `<match>.messages.parquet`: everything not held whole by the table and the summary (Arrow).
     messages: Any = None
-    #: The sidecar `<match>.influences.parquet`: crew of the own tank hurt or knocked out (Arrow); None without any.
+    #: The sidecar `<match>.influences.parquet`: crew of the own tank hurt or knocked out (Arrow), empty without any.
     influences: Any = None
 
     def add(self, **row: Any) -> None:
@@ -580,9 +580,10 @@ def read(buf: bytes, name: str = "replay") -> Match:
     at = [i for i, ev_ in enumerate(m.rows["event"]) if ev_ == "module"]
     mods = [{c: m.rows[c][i] for c in m.rows} for i in at]
     infl_rows = infl.rows(mods)
-    if infl_rows:
-        m.influences = infl.table_of(infl_rows)
-    m.summary["selfCheck"]["influences"] = infl.check(infl_rows, f"{slug(match_id)}.influences.parquet" if infl_rows else "")
+    # Written also when empty: the file says the replay was read for them and nothing was wrong (3DHeat then says
+    # "nothing affected this shot", not "this game's recordings hold nothing").
+    m.influences = infl.table_of(infl_rows)
+    m.summary["selfCheck"]["influences"] = infl.check(infl_rows, f"{slug(match_id)}.influences.parquet")
     m.summary["selfCheck"]["mapSide"] = map_side(m.rows)
     outcome(m)
     return m
