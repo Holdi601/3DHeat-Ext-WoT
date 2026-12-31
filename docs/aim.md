@@ -39,6 +39,9 @@ One `nearmiss` row for each enemy tank a shell passed, on the row of the tank it
 for a tank the shell struck, for your own side, for a shell that passed through a tank's box without a hit being known, or
 for a tank not seen at that moment.
 
+**Walls:** a shell that struck one ended there, and the replay says where, so the way to every near miss was free. A shell
+whose end the replay does not hold gives no near miss (`endUnknown` counts them).
+
 **How exact:** 0.5 m. On four recordings (404 hits), the recorded end of a shell lay within 0.4 m of the struck tank's box in
 19 of 20 hits, once the tank was taken as it was 0.35 s earlier: the replay's shells run that much behind its tanks. All
 tanks share one box, 7 m long, 3.4 m wide and 2.7 m high, as the replay does not say how big a tank is.
