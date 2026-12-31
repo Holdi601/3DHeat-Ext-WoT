@@ -64,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
             data, _doc = write(args.out, m.map, m.name, m.rows, COLUMNS, HINTS, m.summary)
             if m.messages is not None:
                 write_sidecar(args.out, m.map, m.name, WHAT, m.messages)
+            if m.influences is not None:
+                write_sidecar(args.out, m.map, m.name, "influences", m.influences)
             data = settle(data, args.out, "wot")[0]
             have |= ids("wot", data.name)
             s = m.summary

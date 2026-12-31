@@ -67,6 +67,21 @@ Expected and real hits over the 47 judged shots: 45 and 41.
 
 The match document counts it all in `selfCheck.aim`.
 
+
+## What helped or hindered the gun
+
+The side file `<match>.influences.parquet` (in the match's `.3dheat`, role `influences`) holds what the replay says
+was wrong with your tank: a crew member hurt or knocked out, from that moment until he is back. It is never part of
+the main table, so it adds nothing to the heat, the event lists or the row counts.
+
+The replay numbers the crew member (`crew_2`) but does not say who he is: gunner, loader or commander is in the game's
+own files, which are not read. So the row does not say what it changed.
+
+**Not in the replay, or not read** (`selfCheck.influences.notRecorded`): which crew member; the gun, turret ring or
+optics damaged (the replay sends only a part's number); stun; equipment, consumables, crew skills; anything of other
+tanks; the spread while moving or turning (the tank's dispersion factors are in the game's files). What all of it did
+to your aim is in the table: the aiming circle the game drew (`aimRadius` on your own `position` rows), measured.
+
 ---
 
 Part of [3DHeat](https://github.com/Holdi601/3DHeat) ([documentation](https://holdi601.github.io/3DHeat/)). Source: [3DHeat-Ext-WoT](https://github.com/Holdi601/3DHeat-Ext-WoT).

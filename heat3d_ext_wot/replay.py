@@ -43,6 +43,7 @@ from typing import Any
 
 import numpy as np
 
+from . import influence as infl
 from . import aim
 from . import bigworld as bw
 from . import kept
@@ -136,6 +137,8 @@ class Match:
     summary: dict[str, Any] = field(default_factory=dict)
     #: The sidecar `<match>.messages.parquet`: everything not held whole by the table and the summary (Arrow).
     messages: Any = None
+    #: The sidecar `<match>.influences.parquet`: crew of the own tank hurt or knocked out (Arrow); None without any.
+    influences: Any = None
 
     def add(self, **row: Any) -> None:
         for c in COLUMNS:
@@ -573,6 +576,13 @@ def read(buf: bytes, name: str = "replay") -> Match:
         completeness=completeness, entities=entity_check,
         streamVersionAgrees=None if version is None else version == _version(head) or version.startswith(_version(head)))
     m.summary["selfCheck"]["aim"] = judged.check
+    # What changed the own tank's gun (crew hurt or knocked out): a side file, never rows of the table.
+    at = [i for i, ev_ in enumerate(m.rows["event"]) if ev_ == "module"]
+    mods = [{c: m.rows[c][i] for c in m.rows} for i in at]
+    infl_rows = infl.rows(mods)
+    if infl_rows:
+        m.influences = infl.table_of(infl_rows)
+    m.summary["selfCheck"]["influences"] = infl.check(infl_rows, f"{slug(match_id)}.influences.parquet" if infl_rows else "")
     m.summary["selfCheck"]["mapSide"] = map_side(m.rows)
     outcome(m)
     return m
