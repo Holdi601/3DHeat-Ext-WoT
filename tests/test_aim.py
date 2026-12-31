@@ -128,6 +128,8 @@ def test_my_own_circle_tells_the_aim_from_the_spread(match):
     assert all(r["dispH"] == pytest.approx(2.0, abs=0.05) for r in s) and first["aimDistance"] == pytest.approx(200, abs=0.1)
     assert (first["aimSide"], first["aimUp"]) == pytest.approx((0, 0), abs=0.05)
     assert first["hitsExpected"] > 0.9 and aside["hitsExpected"] == 0 and aside["hitsBest"] > 0.9
+    # a perfect aim never gets fewer hits than the aim taken
+    assert all(r["hitsBest"] >= r["hitsExpected"] for r in s)
     assert aside["aimSide"] == pytest.approx(-9, abs=0.05) and low["aimUp"] < -1.5
     assert (luck["aimPointX"], luck["aimPointZ"]) == pytest.approx((0, 200)) and luck["aimRadius"] == pytest.approx(2)
     shot = {r["volley"]: r for r in rows(match, "shot") if "volley" in r}
@@ -179,3 +181,11 @@ def test_two_tanks_side_by_side_are_said_and_a_lost_shell_is_no_miss():
     assert (row()["targetHow"], row()["hits"]) == ("hit+ambiguous", 1)
     f.hit = set()
     assert row()["hits"] == 0
+
+
+def test_a_perfect_aim_never_gets_fewer_hits_than_the_aim_taken():
+    from heat3d_ext_wot.aim import _chance
+
+    # a tank only right of its middle: the aim taken (right) hits all, the middle about half
+    aimed, best = _chance(lambda h, u: h > 0.0, 1.0, 0.0, 0.5, 0.0, 0.0)
+    assert aimed == 1.0 and best == 1.0

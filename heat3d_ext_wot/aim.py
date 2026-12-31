@@ -411,7 +411,11 @@ _R = [(k + 0.5) / 10 for k in range(10)]
 
 
 def _chance(on: Callable[[float, float], bool], h: float, v: float, radius: float, bh: float, bv: float) -> tuple[float, float]:
-    """The share of the circle's shells that meet the tank, aimed as it was and at its middle (see `SPREAD`)."""
+    """
+    The share of the circle's shells that meet the tank, aimed as it was and at its middle (see `SPREAD`). The middle
+    is not always the tank's best spot (its shape, the sampled circle): a perfect aim never gets fewer than the aim
+    taken.
+    """
     top = math.erf(1 / (SPREAD * math.sqrt(2)))
     spots = []
     for k in _R:
@@ -422,4 +426,5 @@ def _chance(on: Callable[[float, float], bool], h: float, v: float, radius: floa
             lo, hi = (m, hi) if math.erf(m / (SPREAD * math.sqrt(2))) / top < k else (lo, m)
         spots += [(lo * math.cos(j * math.pi / 6), lo * math.sin(j * math.pi / 6)) for j in range(12)]
     n = len(spots)
-    return tuple(sum(on(a + x * radius, b + y * radius) for x, y in spots) / n for a, b in ((h, v), (bh, bv)))  # type: ignore[return-value]
+    aimed, middle = (sum(on(a + x * radius, b + y * radius) for x, y in spots) / n for a, b in ((h, v), (bh, bv)))
+    return aimed, max(middle, aimed)
