@@ -38,6 +38,9 @@ summary (`decoded`). What is read:
 - **Client events** (a packet of its own: a name and a pickle): battle chat
   commands with their map points, zoom, auto-aim lock.
 - **Camera mode** (a packet of its own: length and the mode's name).
+- **The own vehicle's parts and crew** (2.x; `_own_damage`): a short record
+  inside the packets that carry the client's own state: which part, what
+  happened to it, who did it.
 """
 
 from __future__ import annotations
@@ -85,6 +88,21 @@ class Impact:
 
 
 @dataclass
+class PartChange:
+    """A part of the recording player's vehicle, or a crew member, that was hit or works again."""
+
+    time: float
+    #: The part's number in the vehicle's own list (`part_name`).
+    part: int
+    #: What happened, as sent (`PART_STATES`).
+    code: int
+    #: The vehicle that did it; None for a repair.
+    attacker: int | None
+    #: The packet's place in the stream.
+    at: int = 0
+
+
+@dataclass
 class Decoded:
     health: list[Health] = field(default_factory=list)
     shots: list[tuple[float, int, int]] = field(default_factory=list)  # time, vehicle, burst
@@ -97,6 +115,7 @@ class Decoded:
     chat: list[tuple[float, str, str]] = field(default_factory=list)  # time, sender, text
     client: list[tuple[float, str, Any]] = field(default_factory=list)
     camera: list[tuple[float, str]] = field(default_factory=list)
+    parts: list[PartChange] = field(default_factory=list)
     #: What was found where: method and packet numbers, for the summary.
     found: dict[str, Any] = field(default_factory=dict)
 
@@ -399,6 +418,58 @@ def _packets(stream: bytes, idx: np.ndarray, dec: Decoded) -> None:
                     continue
 
 
+# --------------------------------------------------- the own vehicle's parts
+
+#: What a code says of a part. Checked on the 2.4.1 replays (2026-12-31): 3, 4 and 7 always come at the moment a shell
+#: strikes the vehicle, with its shooter; a track with code 4 stopped the tank dead for the 8.5 s until code 15 came
+#: for it, without a shooter; 7 and 19 came for one number no shell's 3 or 4 ever had, 15 s apart. 25 and 29 are the
+#: vehicle's end (part 0), which the table has as `death`; other codes are kept in the match document.
+PART_STATES = {3: "damaged", 4: "out", 15: "repaired", 7: "out", 19: "repaired"}
+#: The codes that are of a crew member rather than of a part.
+CREW_CODES = {7, 19}
+#: The two tracks' numbers: every shell that struck these came in at the hull's left (66) or right (67) edge.
+TRACKS = {66: "track_l", 67: "track_r"}
+
+_PART = re.compile(rb"([\x0a-\x10])([\x90-\x9f].{0,3}?)\x01(.)(.)(.{4})\x00\x00\xff", re.S)
+
+
+def part_name(part: int, code: int) -> str:
+    """The part in words where the replay shows what it is, else its number: the names are the game's own data."""
+    if code in CREW_CODES:
+        return f"crew_{part}"
+    return TRACKS.get(part, f"module_{part}")
+
+
+def _own_damage(stream: bytes, idx: np.ndarray, roster: set[int], dec: Decoded) -> None:
+    """
+    A record of 11 or 12 bytes, its length before it: a path of bits (its first byte 0x9.), 1, the part's number, the
+    code, the attacker's entity (0 for none), two zero bytes and 0xFF. Taken from the packet type that has it most, if
+    those with an attacker come as that attacker's shell strikes someone.
+    """
+    found: dict[int, list[PartChange]] = defaultdict(list)
+    for kind in np.unique(idx["type"]):
+        if int(kind) in (PROPERTY, METHOD):
+            continue
+        rows = idx[(idx["type"] == kind) & (idx["size"] >= 15)]
+        if len(rows) > 20000:  # positions, the aim: packets of one size, many a second
+            continue
+        for r in rows:
+            at, size = int(r["at"]), int(r["size"])
+            for m in _PART.finditer(stream, at, at + size):
+                who = struct.unpack("<I", m[5])[0]
+                if m.end() - m.start() - 1 == m[1][0] and (who == 0 or who in roster):
+                    found[int(kind)].append(PartChange(float(r["time"]), m[3][0], m[4][0], who or None, at))
+    if not found:
+        return
+    kind, changes = max(found.items(), key=lambda kv: len(kv[1]))
+    named = [c for c in changes if c.attacker is not None and c.code in PART_STATES]
+    struck = [c for c in named if any(h.attacker == c.attacker and abs(h.time - c.time) <= 0.15 for h in dec.hits)]
+    if len(struck) < 0.8 * len(named):
+        return
+    dec.found["ownDamage"] = kind
+    dec.parts = sorted(changes, key=lambda c: c.time)
+
+
 # ---------------------------------------------------------------- the lot
 
 
@@ -442,6 +513,7 @@ def decode(stream: bytes, idx: np.ndarray, roster: set[int]) -> Decoded:
 
     _arena(other_groups, roster, dec)
     _packets(stream, idx, dec)
+    _own_damage(stream, idx, roster, dec)
     return dec
 
 

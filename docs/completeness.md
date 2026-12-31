@@ -69,8 +69,8 @@ in the table or the match document, and kept whole in the sidecar.
 **Kept but not read** (`raw`), the biggest kinds: position updates not in
 the table (the avatar's, after a tank's death, entities not in the roster),
 packets 28, 29, 31, 36, 50, 54 and 57, some frequent vehicle and avatar
-properties, every method and property without a reader (module damage, crew
-and consumables among them), and the properties of entity creations.
+properties, every method and property without a reader (consumables
+among them), the rest of the client's own state, and the properties of entity creations.
 
 ## Not available
 

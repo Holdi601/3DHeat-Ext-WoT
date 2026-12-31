@@ -38,6 +38,7 @@ One row per sample or event, in `<match>.parquet`: 104 columns
 | `miss...`, `close...`, `impactX/Y/Z`, `from...`, `burst` | on `nearmiss` rows ([Aim and near misses](aim.md)) |
 | `aimPointX/Y/Z`, `aimRadius` | on your own `position` rows: the point your gun points at and the aiming circle's radius there, metres |
 | `volley`, `aim...`, `disp...`, `target...`, `lead...`, `hits...`, `to...` and the rest | on `salvo` rows ([Aim and near misses](aim.md)) |
+| `partName`, `moduleState` | on `module` rows: which part of your tank, and whether it was `damaged`, is `out` or `repaired` (works again) |
 | `placed` | how a death or kill out of sight was placed: the results' own position or `last sample`, the last place the tank was seen |
 
 | `event` | On the row of | What |
@@ -46,6 +47,7 @@ One row per sample or event, in `<match>.parquet`: 104 columns
 | `death`, `kill` | the victim, the killer | each death twice: where the victim fell, and where the killer stood |
 | `hurt`, `damage` | the victim, the attacker | a health change: `value` the damage, `health` what is left, `reason`/`text` why (`shot`, `fire`, `ramming`, ...) |
 | `struck` | the victim | a shell that struck it, those that bounced or did not penetrate too: one row a point struck, `value` the damage it did (on the first); `hitComponent` the collision component, `hitU/V/W` where the shell went in and `hitExitU/V/W` where its path ended as fractions of that component's box (u right, v up, w forward; checked against the attacker's bearing), `hitDirX/Y/Z` the way it came in the hull's frame, `turretYaw` the victim's turret then, `hitCode` a byte sent with the point (not known: it does not follow the damage) |
+| `module` | the recording player | a part of your tank or a crew member hit (`other` who did it) or working again (2.x replays). `partName` is `track_l` or `track_r`, `crew_<n>` for a crew member (`out` until he is back) and `module_<n>` for any other part: the replay sends only numbers, and which number is the engine or the gun is in the game's own files. After your tank is destroyed: of the tank you watch, where a shell that struck it says which. Of other tanks the replay holds nothing |
 | `shot` | the shooter | `value` the burst; the direction its tracer flew, else the hull's plus the turret's |
 | `tracer` | the shooter | where a shell was first seen and the way it flew; `value` its speed in the game's units |
 | `impact` | the shooter | where a shell ended: `reason` `hit` (a tank, `other`) or `ground` (the ground, a wall) |

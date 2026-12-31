@@ -43,6 +43,14 @@ What the client was told is complete for its own team and partial for
 enemies: their shots, hits and health changes are there while they were in
 range.
 
+**Your own tank's parts and crew** (2.x) are short records inside the packets
+that carry the client's own state: a part's number, a code, who did it. What
+the codes mean was read off the replays: 3, 4 and 7 come at the moment a shell
+strikes the tank, with its shooter; a tank whose track had code 4 stood still
+for the 8.5 seconds until code 15 came for that track; 7 and 19 are a crew
+member's, 15 seconds apart. Parts 66 and 67 are the left and the right track:
+every shell that hit them came in at that edge of the hull.
+
 **The battle's start** is when the arena update says the battle period began;
 in a replay without it, the first moment any vehicle moves.
 
@@ -58,8 +66,9 @@ that stopped before the end has no deaths.
 - Spotting and the minimap: not in the stream as events of their own.
 - The gun's elevation in degrees: the stream has a step between the gun's
   limits, and the limits are in the game's vehicle files.
-- Module damage, crew injuries, consumables and ammunition: the calls that
-  carry them could not be told apart by shape alone across 1.12 and 2.4.
+- Which part a number is, but for the tracks: the list is in the game's
+  vehicle files. In 1.12 replays the parts of your own tank are not found.
+- Consumables and ammunition.
 - Entity creation packets beyond the entity and its type: they hold every
   property of a vehicle entering the client's view at once, in an order only
   the definition files give (kept whole in the sidecar).

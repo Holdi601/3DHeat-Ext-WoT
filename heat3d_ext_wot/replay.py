@@ -117,6 +117,10 @@ HINTS["columns"]["extra"] += ["won", "matchWon", "round", "roundEndReason", "pla
 COLUMNS.update(aim.COLUMNS)
 HINTS["columns"]["extra"] += list(aim.COLUMNS)
 
+#: A part of the recording player's vehicle (`module` rows): which, and whether it was damaged, is out or works again.
+COLUMNS.update(partName="s", moduleState="s")
+HINTS["columns"]["extra"] += ["partName", "moduleState"]
+
 #: How a battle ended (`common.finishReason`), in 3DHeat's words: one side destroyed, a base taken, time.
 END_REASONS = {1: "elimination", 2: "capture", 3: "time"}
 
@@ -344,6 +348,21 @@ def read(buf: bytes, name: str = "replay") -> Match:
         if h.attacker and h.attacker != h.victim:
             add("damage", h.time, h.attacker, where(h.attacker, h.time), other=label(h.victim), **about)
 
+    # Parts and crew of the recording player's vehicle; after its end, of the one it watches: that is the vehicle the
+    # attacker's shell struck then (a repair after it is nobody's for certain, and stays in the match document alone).
+    own_id = next((vid for vid, v in roster.items() if me and v.get("name") == me), None)
+    parts = []
+    for c in dec.parts:
+        vid = next((h.victim for h in dec.hits if h.attacker == c.attacker and abs(h.time - c.time) <= 0.15), None)
+        if vid is None and own_id is not None and c.time <= deaths.get(own_id, math.inf):
+            vid = own_id
+        state = st.PART_STATES.get(c.code)
+        name = st.part_name(c.part, c.code)
+        parts.append({"time": round(c.time, 2), "vehicle": label(vid), "part": c.part, "code": c.code,
+                      "name": name if state else None, "state": state, "by": label(c.attacker)})
+        if state and vid is not None:
+            add("module", c.time, vid, where(vid, c.time), other=label(c.attacker), partName=name, moduleState=state)
+
     # Shells striking a vehicle, those that did no damage too: at the victim, the attacker as `other`.
     changes = {(round(h.time, 1), h.victim): h.old - max(h.new, 0) for h in dec.health}
     for x in dec.hits:
@@ -532,6 +551,7 @@ def read(buf: bytes, name: str = "replay") -> Match:
         "chat": [{"time": round(t, 2), "sender": who_, "text": said} for t, who_, said in dec.chat],
         "commands": commands,
         "camera": camera,
+        "ownParts": parts,
         "clientEvents": [{"time": round(t, 2), "name": nm, "value": bw.plain(v)} for t, nm, v in dec.client
                          if not nm.startswith("bw_chat2")],
         "arenaUpdates": [{"time": round(t, 2), "type": k, "value": bw.plain(v)} for t, k, v in dec.arena],

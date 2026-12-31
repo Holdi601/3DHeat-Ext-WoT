@@ -20,6 +20,7 @@ Items read in part (`partial`) carry what was read as JSON in the sidecar's
 | arena update (avatar method) | type, value (the pickle as JSON) |
 | chat, camera, client event (packets) | line / mode / name and value |
 | entity created (packets 0, 5) | entity, entityType |
+| own parts (inside the client's own state, 2.x) | parts: part, code, attacker of each record |
 | reticle (packet of 60 bytes, 52 in 1.x) | point: where the recording player's gun points, diameter: of the circle there (`aim.reticle`) |
 | aim (packet of 40 bytes) | forward: +z turned by the rotation in its first four floats (x, y, z, w), where the recording player aims |
 """
@@ -127,6 +128,12 @@ def ledger(rep: bw.Replay, idx: np.ndarray, dec: st.Decoded, roster: set[int], p
         mark(_calls(calls, st.METHOD, found["arena"], roster, False), "arena update", _safe(arena))
     _packets(led, idx, stream, found)
     _aim(led, idx, stream)
+    # The client's own state: read in part, the parts and crew of its vehicle.
+    records: dict[int, list[dict[str, Any]]] = {}
+    for c in dec.parts:
+        records.setdefault(c.at, []).append({"part": c.part, "code": c.code, "attacker": c.attacker})
+    for at, value in records.items():
+        led.partial(at, {"parts": value}, "own parts")
     if ret is not None:
         led.names[f"packet {ret.kind}"] = "reticle"
         for at, p, d in zip(ret.packets, ret.at, ret.size):

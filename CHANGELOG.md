@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0
+
+- **See what broke on your tank.** When a track was shot off and when it ran again, which shell hurt a crew member
+  and when he was back, and who fired it. 3DHeat shows it on the tank's card and in the Damage panel; the replay
+  names the tracks, other parts only by a number. Convert older matches again to get it.
+
+### Details
+
+- `module` rows (`partName`, `moduleState`) for the recording player's tank, `ownParts` in the match document; replays
+  of 2.x clients.
+
 ## 0.7.0
 
 - **See your own aim.** Where the aiming circle was on the tank, where the shell went, and whether the aim, the

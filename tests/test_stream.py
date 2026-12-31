@@ -20,6 +20,8 @@ from test_wot import ALLY, AVATAR, ENEMY, HEADER, ME, START, position, results
 
 HEALTH, SHOT, HITS, TRACER, IMPACT, ARENA, GUN = 41, 3, 17, 52, 29, 77, 22
 CHAT, CAMERA, CLIENT = 35, 27, 49
+#: The packets with the client's own state, its tank's parts among it.
+OWN_STATE = 63
 
 
 def call(kind: int, t: float, entity: int, method: int, args: bytes) -> bytes:
@@ -39,6 +41,16 @@ def text(kind: int, t: float, s: str) -> bytes:
 def client(t: float, name: str, value) -> bytes:
     raw = pickle.dumps(value, protocol=3)  # bytes as bytes, as the game's Python 2 writes its strings
     return bw.packet(CLIENT, t, struct.pack("<I", len(name)) + name.encode() + struct.pack("<I", len(raw)) + raw)
+
+
+def part(number: int, code: int, attacker: int, long: bool = False) -> bytes:
+    """What a 2.x replay says of one part of the own vehicle, inside the client's own state."""
+    body = (b"\x99\x80\x01" if long else b"\x98\x01") + bytes([number, code]) + struct.pack("<I", attacker) + b"\0\0\xff"
+    return b"\x07\x79\x01" + bytes([len(body)]) + body
+
+
+def own_state(t: float, body: bytes) -> bytes:
+    return bw.packet(OWN_STATE, t, struct.pack("<I", len(body)) + body)
 
 
 def stream() -> bytes:
@@ -81,6 +93,12 @@ def stream() -> bytes:
             else:
                 out += call(8, t + 0.05, ENEMY, HITS, struct.pack("<IB", ME, 1) + bytes(16)
                             + bytes([0x22, 3]) + struct.pack("<I", 0) + bytes(7))  # bounced
+        if i == 90:
+            # The enemy strikes me: my left track is out and a crew member is hurt; both are back later.
+            out += call(8, t, ME, HITS, struct.pack("<IB", ENEMY, 1) + POINT + bytes([0x22, 3]) + struct.pack("<I", 0) + bytes(7))
+            out += own_state(t, part(72, 7, ENEMY) + part(66, 4, ENEMY, long=True))
+        if i in (95, 110):
+            out += own_state(t, bytes([1, 2, 3]) + (part(66, 15, 0) if i == 95 else part(72, 19, 0)))
         if i == 130:
             out += call(8, t, ENEMY, HEALTH, struct.pack("<hhIBb", 0, health, ME, 1, -1))  # burnt out
         if i == 70:
@@ -152,8 +170,27 @@ def test_shots_tracers_impacts_and_strikes():
     assert len(shots) == 4 and all(r["player"] == "me" for r in shots)
     assert len(rows(m, "tracer")) == 4 and all(r["player"] == "me" for r in rows(m, "impact"))
     struck = rows(m, "struck")
+    struck = [r for r in struck if r["player"] == "foe"]
     assert [r["value"] for r in struck] == [400, 400, 400, 0]
     assert m.summary["players"][[p["name"] for p in m.summary["players"]].index("me")]["seen"]["shots"] == 4
+
+
+def test_the_own_tanks_parts_and_crew():
+    m = read(replay())
+    got = [(round(r["time"], 2), r["player"], r["partName"], r["moduleState"], r["other"]) for r in rows(m, "module")]
+    assert got == [(9.0, "me", "crew_72", "out", "foe"), (9.0, "me", "track_l", "out", "foe"),
+                   (9.5, "me", "track_l", "repaired", None), (11.0, "me", "crew_72", "repaired", None)]
+    assert m.summary["decoded"]["ownDamage"] == OWN_STATE
+    assert [p["code"] for p in m.summary["ownParts"]] == [7, 4, 15, 19]
+    # A part the replay does not show the kind of keeps its number: no name is guessed.
+    assert st.part_name(64, 3) == "module_64"
+
+
+def test_bytes_that_only_look_like_a_part_are_no_damage():
+    # The same record, its shooter striking nobody then: not what the packet is about.
+    raw = bw.packet(10, 0.0, position(ME, 0, 0, 0, 0)) + own_state(1.0, part(66, 4, ENEMY)) + own_state(2.0, part(67, 3, ENEMY))
+    dec = st.decode(raw, bw.index(raw), {ME, ENEMY})
+    assert dec.parts == [] and "ownDamage" not in dec.found
 
 
 def test_the_turret_yaw_is_relative_to_the_hull():

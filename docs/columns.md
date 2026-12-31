@@ -6,7 +6,7 @@ nav_order: 91
 # Column list
 
 This page is generated from the code by `tools/gen_docs_reference.py`; do not edit it by hand.
-What each column means is on [The table](table.md). The table has **104 columns**:
+What each column means is on [The table](table.md). The table has **106 columns**:
 
 | # | Column | Type |
 |---|---|---|
@@ -114,3 +114,5 @@ What each column means is on [The table](table.md). The table has **104 columns*
 | 102 | `missCalc` | whole number |
 | 103 | `burst` | whole number |
 | 104 | `missNear` | decimal |
+| 105 | `partName` | text |
+| 106 | `moduleState` | text |
