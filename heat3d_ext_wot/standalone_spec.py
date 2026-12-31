@@ -80,7 +80,7 @@ SPEC = Spec(
     tasks=[Task(
         "replays", "Convert replays",
         [Input("src", "Folder with .wotreplay replays", "folder", default=_replays),
-         Input("out", "Where the matches go", "folder", default=lambda levels: str(paths.data_dir() / "matches" / "wot"))],
+         Input("out", "Where the matches go", "folder", default=lambda levels: str(paths.converted_dir("wot")))],
         lambda v, levels: ["heat3d-wot-replay", v["src"], "-o", v["out"]],
         help="each battle becomes a table and match document the viewer opens",
     )],
