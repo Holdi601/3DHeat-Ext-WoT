@@ -387,16 +387,19 @@ def _own(f: Flight, enemies: list[int], at: dict[int, Callable], ret: Reticle, l
     chance, best = _chance(lambda h, u: meets(p, h, u)[0] <= 0, -aside, -aup, radius,
                            -((f.at(s / level) - centre)[0] * right[0] + (f.at(s / level) - centre)[2] * right[1]) / s,
                            -(f.at(s / level) - centre)[1] / s)
-    hit = int(v in f.hit)
+    # A shell the client lost sight of says nothing of whether it hit.
+    hit = int(v in f.hit) if f.end is not None else None
     stopped = f.end is not None and (f.end[0] - f.start[0]) * fwd[0] + (f.end[2] - f.start[2]) * fwd[1] < s - math.hypot(TANK.hl, TANK.hw)
-    if hit:
+    if hit is None:
+        reason = ""
+    elif hit:
         reason = "lucky" if aim_gap > 0 else ""
     elif stopped and (shell_gap <= 0 or aim_gap <= 0):
         reason = "ground"  # it struck something before the tank
     else:
         reason = "luck" if aim_gap <= 0 else "aim"
     return {**row, "target": v, "other": label(v), "x": float(a[0]), "y": float(a[1]), "z": float(a[2]), "aimDistance": float(s),
-            "dispH": radius * s, "dispV": radius * s, "targetHow": how + ("+" if also else ""), "alsoNear": label(also[2]) if also else None,
+            "dispH": radius * s, "dispV": radius * s, "targetHow": how + ("+ambiguous" if also else ""), "alsoNear": label(also[2]) if also else None,
             "toX": float(centre[0]), "toY": float(centre[1]), "toZ": float(centre[2]), "targetYaw": math.radians(p.head),
             "targetLength": TANK.hl * 2, "targetBeam": TANK.hw * 2, "targetHeight": TANK.top - TANK.bottom, "aimSide": float(side),
             "aimUp": float(a[1] - centre[1]), "leadX": lead[0] if lead else None, "leadZ": lead[1] if lead else None,

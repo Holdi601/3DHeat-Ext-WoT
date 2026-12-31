@@ -165,3 +165,17 @@ def test_a_shell_is_followed_by_its_own_fall_and_the_tanks_clock():
 
 def test_no_circle_in_the_stream_is_no_aim():
     assert aim.reticle(b"", bw.index(b"")) is None
+
+
+def test_two_tanks_side_by_side_are_said_and_a_lost_shell_is_no_miss():
+    f = aim.Flight(1, 1, 10.0, np.array([0.0, 2, 0]), np.array(aimed(0.0, 1.35, 200.0)))
+    ret = aim.Reticle(np.array([9.9]), np.array([[0.0, 1.35, 200.0]]), np.array([4.0]))
+    at = {v: (lambda t, x=x: aim.hp.Pose(x, 200.0, 0.0, 0.0)) for v, x in ((2, 0.0), (3, 2.2))}
+    row = lambda: aim._own(f, [2, 3], at, ret, lambda v: v and f"tank {v}")  # noqa: E731
+    r = row()
+    # Where it ended the replay does not say: neither a hit nor a miss.
+    assert (r["targetHow"], r["alsoNear"], r["hits"], r["reason"], r["endsSeen"]) == ("nearest+ambiguous", "tank 3", None, "", 0)
+    f.end, f.end_time, f.hit = f.at(0.22), 10.22, {2}
+    assert (row()["targetHow"], row()["hits"]) == ("hit+ambiguous", 1)
+    f.hit = set()
+    assert row()["hits"] == 0
